@@ -2,6 +2,7 @@
 
 import random
 import nbformat
+import pytest
 
 from textwrap import dedent
 
@@ -78,3 +79,40 @@ def test_preprocessor():
             var_CUZREN = f(l)
             l = any(var_CUZREN)
     """).strip()
+
+
+@pytest.mark.parametrize(
+    ("condition", "expected_checks"),
+    [
+        ("count - 1 >= 0", []),
+        ("has_next(count)", [3, 2, 1, 0]),
+        ("has_next(count) is True", [3, 2, 1, 0]),
+        ("count > 0 and has_next(count)", [3, 2, 1]),
+    ],
+)
+def test_while_condition_is_re_evaluated(condition, expected_checks):
+    source = dedent(f"""\
+        count = 3
+        checks = []
+        result = []
+        exhausted = False
+
+        def has_next(value):
+            checks.append(value)
+            return value > 0
+
+        while {condition}:
+            result.append(count)
+            count -= 1
+            # Bound the regression case even when preprocessing freezes the test.
+            if count < -2:
+                break
+        else:
+            exhausted = True
+    """)
+    nb = nbformat.v4.new_notebook(cells=[nbformat.v4.new_code_cell(source)])
+    actual = {}
+    exec(IntermediateVariablePreprocessor().preprocess(nb).cells[0].source, actual)
+    assert actual["result"] == [3, 2, 1]
+    assert actual["checks"] == expected_checks
+    assert actual["exhausted"] is True
