@@ -9,12 +9,30 @@ on:
         description: 'New version number'
         required: true
 
+permissions:
+  contents: read
+
 jobs:
   build:
 
     runs-on: ubuntu-latest
 
+    permissions:
+      contents: write
+      pull-requests: write
+
     steps:
+
+    - name: Validate release version
+      id: version
+      env:
+        RELEASE_VERSION: ${{ github.event.inputs.version }}
+      run: |
+        if [[ ! "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::Version must have the form MAJOR.MINOR.PATCH (for example, 0.7.0)."
+          exit 1
+        fi
+        printf 'version=%s\n' "$RELEASE_VERSION" >> "$GITHUB_OUTPUT"
 
     - uses: actions/checkout@0717577d45739eb3c851188b29f50ed6c0b2194e # v2.8.0
 
@@ -40,11 +58,12 @@ jobs:
 
     - name: Run release script
       env:
+        RELEASE_VERSION: ${{ steps.version.outputs.version }}
         TWINE_USERNAME: __token__
         TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
-        make release VERSION="${{ github.event.inputs.version }}"
+        make release VERSION="$RELEASE_VERSION"
 
     - name: Push updates
       run: |
@@ -52,7 +71,8 @@ jobs:
 
     - name: PR stable back into main
       env:
+        RELEASE_VERSION: ${{ steps.version.outputs.version }}
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
         hub pull-request -b microsoft:main -h microsoft:stable -l "release" \
-          -m "Release v${{ github.event.inputs.version }}"$'\n'$'\n'"Updates from the release of version ${{ github.event.inputs.version }}"
+          -m "Release v${RELEASE_VERSION}"$'\n'$'\n'"Updates from the release of version ${RELEASE_VERSION}"
