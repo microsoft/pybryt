@@ -172,6 +172,12 @@ class UnassignedVarWrapper(ast.NodeTransformer):
                     new_if.parent = parent
                     self.insertions[i] = (parent, attr, idx, new_if, orig_node, body_child, name_node)
 
+    def visit_While(self, node):
+        """Keep the loop test inline so it is evaluated on every iteration."""
+        for statement in node.body + node.orelse:
+            self.visit(statement)
+        return node
+
     def visit_Call(self, node):
         """
         Transforms all ``Call`` nodes if necessary.
