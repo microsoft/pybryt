@@ -343,14 +343,21 @@ class Value(Annotation):
                     if isinstance(value, set):
                         if len(value) != len(other_value):
                             return False
-                        res = np.array(np.isclose(v, o, atol=atol, rtol=rtol) for v, o in zip(sorted(value), sorted(other_value))).all()
+                        res = all(
+                            np.isclose(observed, expected, atol=atol, rtol=rtol)
+                            for expected, observed in zip(sorted(value), sorted(other_value))
+                        )
                     elif isinstance(value, dict):
-                        if not isinstance(other_value, dict):
+                        if not isinstance(other_value, dict) or len(value) != len(other_value):
                             return False
                         if all(isinstance(i, numbers.Real) for i in value.values()):
-                            res = np.array(np.isclose(k1, k2) and np.isclose(v1, v2) \
-                                for (k1, v1), (k2, v2) in zip(sorted(value.items(), key=lambda t: t[0]), \
-                                sorted(other_value.items(), key=lambda t: t[0]))).all()
+                            res = all(
+                                np.isclose(k2, k1, atol=atol, rtol=rtol)
+                                and np.isclose(v2, v1, atol=atol, rtol=rtol)
+                                for (k1, v1), (k2, v2) in zip(
+                                    sorted(value.items()), sorted(other_value.items())
+                                )
+                            )
                         else:
                             res = value == other_value
                     else:
