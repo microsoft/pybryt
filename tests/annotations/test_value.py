@@ -133,6 +133,29 @@ def test_value_annotation():
             v.check_against(1)
 
 
+@pytest.mark.parametrize("expected, observed", [
+    ({1, 2}, {3, 4}),
+    ({1: 2}, {1: 99}),
+    ({1: 2}, {}),
+    ({1: 2}, {1: 2, 3: 4}),
+    ({1: 2, 3: 4}, {1: 2}),
+    ({1: 2}, {1.000001: 2}),
+    ({1: 2}, {1: 2.000001}),
+])
+def test_unequal_numeric_collections(expected, observed):
+    assert not Value(expected, atol=0, rtol=0).check_against(observed)
+
+
+def test_numeric_collection_tolerances():
+    assert Value({1: 2, 3: 4}, atol=0.1).check_against({3.05: 4, 1: 2.05})
+    assert not Value({1: 2}, atol=0.1).check_against({1.2: 2})
+
+    # Relative tolerance is measured against the annotation's value.
+    assert Value({10}, rtol=0.1).check_against({9})
+    assert Value({10: 20}, rtol=0.1).check_against({9: 18})
+    assert not Value({10: 20}, rtol=0.1).check_against({10: 22.1})
+
+
 def test_attribute_annotation():
     """
     """
