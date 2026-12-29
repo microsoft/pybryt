@@ -61,3 +61,18 @@ def test_collection():
     
     with pytest.raises(TypeError, match="1 is not an annotation"):
         a.add(1)
+
+
+@pytest.mark.parametrize(("timestamps", "expected"), [
+    ((1, 1, 2), True),
+    ((1, 2, 2), True),
+    ((2, 2, 1), False),
+])
+def test_ordered_collection_with_tied_timestamps(timestamps, expected):
+    values = ("first", "second", "third")
+    footprint = MemoryFootprint.from_values(*(
+        MemoryFootprintValue(value, timestamp, None)
+        for value, timestamp in zip(values, timestamps)
+    ))
+    collection = pybryt.Collection(*(pybryt.Value(v) for v in values), enforce_order=True)
+    assert collection.check(footprint).satisfied == expected
