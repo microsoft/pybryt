@@ -85,7 +85,7 @@ class Collection(Annotation):
                 before = []
                 with_timestamp = [res for res in results if res.satisfied_at != -1]
                 for i in range(len(with_timestamp) - 1):
-                    before.append(with_timestamp[i].satisfied_at < with_timestamp[i + 1].satisfied_at)
+                    before.append(with_timestamp[i].satisfied_at <= with_timestamp[i + 1].satisfied_at)
 
                 return AnnotationResult(all(before), self, children = results)
 
